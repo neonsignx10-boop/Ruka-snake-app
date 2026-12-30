@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17351f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ルカの蛇管理">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>ルカの蛇管理アプリ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;background:#eef3ea;color:#1d2b1f}
+header{background:#17351f;color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 18px}h1{margin:0;font-size:24px}header p{margin:6px 0 0;opacity:.85}
+main{max-width:760px;margin:auto;padding:16px 14px 40px}.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+button,.btn{border:0;border-radius:12px;padding:12px 16px;background:#2e6b3e;color:#fff;font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondary,.btn.secondary{background:#fff;color:#24452c;border:1px solid #b9c9b4}button.danger{background:#9b3434}button.small{padding:8px 11px;font-size:14px}
+select,input,textarea{width:100%;padding:12px;border:1px solid #b9c9b4;border-radius:10px;font-size:16px;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}.card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 3px 14px #0002}
+.card img{width:100%;height:190px;object-fit:cover;background:#dce8d8;display:block}.noimg{height:190px;display:grid;place-items:center;background:#dce8d8;font-size:64px}
+.body{padding:14px}.body h2{margin:0 0 6px}.meta{line-height:1.65;color:#405244}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.empty{background:#fff;border-radius:18px;padding:34px 18px;text-align:center;color:#526557}
+dialog{border:0;border-radius:18px;padding:0;width:min(94vw,560px);max-height:92vh}dialog::backdrop{background:#0008}
+form{padding:18px;display:grid;gap:12px}label{font-weight:700;display:grid;gap:6px}.row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+footer{text-align:center;padding:24px 14px calc(30px + env(safe-area-inset-bottom));line-height:2}footer a{color:#245c33;font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#17351f;color:#fff;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:9}
+#toast.show{opacity:1;transform:translateX(-50%)}.guide{background:#fff;border-radius:16px;padding:14px;margin-bottom:14px;line-height:1.7}
+</style>
+</head>
+<body>
+<header><h1>ルカの蛇管理アプリ</h1><p>餌と脱皮の記録を、この端末に保存します。</p></header>
+<main>
+<div class="guide"><strong>iPhoneでアプリ化：</strong>Safariの共有ボタンから「ホーム画面に追加」を選んでください。追加したアイコンから開けば、タスクキル後も記録が残ります。</div>
+<div class="bar">
+<button id="add">＋ 蛇を追加</button>
+<select id="sort" aria-label="並び替え" style="width:auto;flex:1;min-width:190px">
+<option value="feedOld">エサ日が古い順</option><option value="shedOld">脱皮日が古い順</option><option value="name">名前順</option>
+</select>
+<button class="secondary" id="export">バックアップ書き出し</button>
+<label class="btn secondary" style="margin:0">バックアップ読み込み<input id="import" type="file" accept="application/json" hidden></label>
+</div>
+<div id="list" class="grid"></div>
+</main>
+<footer>
+<div>製作者 黒井ルカ　<a href="https://twitter.com/unkounkounkobu" target="_blank" rel="noopener">@unkounkounkobu</a></div>
+<a class="btn" href="https://ofuse.me/5bf418d8" target="_blank" rel="noopener">ツクヨミに餌をあげる（作者への任意の支援）</a>
+<div>支援は任意です。支援の有無にかかわらず、アプリの全機能を無料で使えます。</div>
+</footer>
+<dialog id="dlg"><form id="form" method="dialog">
+<h2 id="formTitle" style="margin:0">蛇を追加</h2>
+<input type="hidden" id="id">
+<label>写真<input id="photo" type="file" accept="image/*"></label>
+<label>名前<input id="name" required></label>
+<label>種類<input id="species"></label>
+<label>理想温度<input id="temp" placeholder="例：28〜30℃"></label>
+<label>与える餌の種類<input id="food"></label>
+<label>前回のエサ日<input id="feedDate" type="date"></label>
+<label>前回の脱皮日<input id="shedDate" type="date"></label>
+<div class="row"><button type="button" class="secondary" id="cancel">キャンセル</button><button type="submit">保存</button></div>
+</form></dialog>
+<div id="toast">保存しました</div>
+<script>
+const KEY='ruka-snake-app-v1';
+let snakes=[];
+try{snakes=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){snakes=[]}
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function save(){localStorage.setItem(KEY,JSON.stringify(snakes));const t=$('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600);render()}
+function days(date){if(!date)return'未記録';const a=new Date(date+'T00:00:00'),b=new Date(today()+'T00:00:00');const n=Math.round((b-a)/86400000);return date+'（'+(n===0?'今日':n>0?n+'日前':Math.abs(n)+'日後')+'）'}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ let arr=[...snakes];const mode=$('sort').value;
+ const key=mode==='shedOld'?'shedDate':'feedDate';
+ if(mode==='name')arr.sort((a,b)=>a.name.localeCompare(b.name,'ja'));else arr.sort((a,b)=>(a[key]||'9999').localeCompare(b[key]||'9999'));
+ $('list').innerHTML=arr.length?arr.map(s=>`<article class="card">${s.photo?`<img src="${s.photo}" alt="">`:'<div class="noimg">🐍</div>'}<div class="body"><h2>${esc(s.name)}</h2><div class="meta">種類：${esc(s.species||'未記録')}<br>理想温度：${esc(s.temp||'未記録')}<br>餌：${esc(s.food||'未記録')}<br>前回のエサ日：${days(s.feedDate)}<br>前回の脱皮日：${days(s.shedDate)}</div><div class="actions"><button class="small" data-act="feed" data-id="${s.id}">今日あげた</button><button class="small" data-act="shed" data-id="${s.id}">今日脱皮した</button><button class="small secondary" data-act="edit" data-id="${s.id}">編集</button><button class="small danger" data-act="del" data-id="${s.id}">削除</button></div></div></article>`).join(''):'<div class="empty">まだ登録されていません。<br>「＋ 蛇を追加」から登録してください。</div>';
+}
+function openForm(s){
+ $('form').reset();$('id').value=s?.id||'';$('formTitle').textContent=s?'蛇を編集':'蛇を追加';
+ if(s){$('name').value=s.name;$('species').value=s.species||'';$('temp').value=s.temp||'';$('food').value=s.food||'';$('feedDate').value=s.feedDate||'';$('shedDate').value=s.shedDate||''}
+ $('dlg').showModal();
+}
+async function photoData(file,old){
+ if(!file)return old||'';
+ const bmp=await createImageBitmap(file);const scale=Math.min(1,900/Math.max(bmp.width,bmp.height));
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);
+ c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.78);
+}
+$('add').onclick=()=>openForm();
+$('cancel').onclick=()=>$('dlg').close();
+$('sort').onchange=render;
+$('form').onsubmit=async e=>{
+ e.preventDefault();const id=$('id').value||crypto.randomUUID();const old=snakes.find(s=>s.id===id);
+ const rec={id,name:$('name').value.trim(),species:$('species').value.trim(),temp:$('temp').value.trim(),food:$('food').value.trim(),feedDate:$('feedDate').value,shedDate:$('shedDate').value,photo:await photoData($('photo').files[0],old?.photo)};
+ snakes=old?snakes.map(s=>s.id===id?rec:s):[...snakes,rec];$('dlg').close();save();
+};
+$('list').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const s=snakes.find(x=>x.id===b.dataset.id);if(!s)return;
+ if(b.dataset.act==='feed'){s.feedDate=today();save()}
+ if(b.dataset.act==='shed'){s.shedDate=today();save()}
+ if(b.dataset.act==='edit')openForm(s);
+ if(b.dataset.act==='del'&&confirm(s.name+'を削除しますか？')){snakes=snakes.filter(x=>x.id!==s.id);save()}
+};
+$('export').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(snakes,null,2)],{type:'application/json'}));a.download='ruka-snake-backup.json';a.click();URL.revokeObjectURL(a.href);
+};
+$('import').onchange=async e=>{
+ try{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data))throw 0;snakes=data;save()}catch(_){alert('バックアップを読み込めませんでした')}
+};
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

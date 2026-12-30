@@ -30,7 +30,7 @@ footer{text-align:center;padding:24px 14px calc(30px + env(safe-area-inset-botto
 </style>
 </head>
 <body>
-<header><h1>ルカの蛇管理アプリ</h1><p>餌と脱皮の記録を、この端末に保存します。</p></header>
+<header><h1>ルカの蛇管理アプリ</h1><p>餌・脱皮・排泄の記録を、この端末に保存します。</p></header>
 <main>
 <div class="guide"><strong>iPhoneでアプリ化：</strong>Safariの共有ボタンから「ホーム画面に追加」を選んでください。追加したアイコンから開けば、タスクキル後も記録が残ります。</div>
 <div class="bar">
@@ -58,6 +58,8 @@ footer{text-align:center;padding:24px 14px calc(30px + env(safe-area-inset-botto
 <label>与える餌の種類<input id="food"></label>
 <label>前回のエサ日<input id="feedDate" type="date"></label>
 <label>前回の脱皮日<input id="shedDate" type="date"></label>
+<label>前回のうんこ日<input id="poopDate" type="date"></label>
+<label>前回のおしっこ日<input id="peeDate" type="date"></label>
 <div class="row"><button type="button" class="secondary" id="cancel">キャンセル</button><button type="submit">保存</button></div>
 </form></dialog>
 <div id="toast">保存しました</div>
@@ -66,19 +68,22 @@ const KEY='ruka-snake-app-v1';
 let snakes=[];
 try{snakes=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){snakes=[]}
 const $=id=>document.getElementById(id);
+function norm(s){s.feedHistory=Array.isArray(s.feedHistory)?s.feedHistory:(s.feedDate?[s.feedDate]:[]);s.poopHistory=Array.isArray(s.poopHistory)?s.poopHistory:(s.poopDate?[s.poopDate]:[]);s.peeHistory=Array.isArray(s.peeHistory)?s.peeHistory:(s.peeDate?[s.peeDate]:[]);s.poopDate=s.poopHistory[0]||s.poopDate||'';s.peeDate=s.peeHistory[0]||s.peeDate||'';return s}
+snakes=snakes.map(norm);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function save(){localStorage.setItem(KEY,JSON.stringify(snakes));const t=$('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600);render()}
 function days(date){if(!date)return'未記録';const a=new Date(date+'T00:00:00'),b=new Date(today()+'T00:00:00');const n=Math.round((b-a)/86400000);return date+'（'+(n===0?'今日':n>0?n+'日前':Math.abs(n)+'日後')+'）'}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function hist(s,kind,label){const arr=s[kind]||[];return `<div style="margin-top:10px"><strong>${label}の記録</strong>${arr.length?arr.map(d=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #e3eadf"><span>${days(d)}</span><button class="small secondary" data-act="histdel" data-kind="${kind}" data-date="${d}" data-id="${s.id}">削除</button></div>`).join(''):'<div style="color:#526557">まだ記録がありません</div>'}<div style="display:flex;gap:6px;margin-top:6px"><input type="date" data-histdate="${kind}" style="flex:1"><button class="small" data-act="histadd" data-kind="${kind}" data-id="${s.id}">追加</button></div></div>`}
 function render(){
  let arr=[...snakes];const mode=$('sort').value;
  const key=mode==='shedOld'?'shedDate':'feedDate';
  if(mode==='name')arr.sort((a,b)=>a.name.localeCompare(b.name,'ja'));else arr.sort((a,b)=>(a[key]||'9999').localeCompare(b[key]||'9999'));
- $('list').innerHTML=arr.length?arr.map(s=>`<article class="card">${s.photo?`<img src="${s.photo}" alt="">`:'<div class="noimg">🐍</div>'}<div class="body"><h2>${esc(s.name)}</h2><div class="meta">種類：${esc(s.species||'未記録')}<br>理想温度：${esc(s.temp||'未記録')}<br>餌：${esc(s.food||'未記録')}<br>前回のエサ日：${days(s.feedDate)}<br>前回の脱皮日：${days(s.shedDate)}</div><div class="actions"><button class="small" data-act="feed" data-id="${s.id}">今日あげた</button><button class="small" data-act="shed" data-id="${s.id}">今日脱皮した</button><button class="small secondary" data-act="edit" data-id="${s.id}">編集</button><button class="small danger" data-act="del" data-id="${s.id}">削除</button></div></div></article>`).join(''):'<div class="empty">まだ登録されていません。<br>「＋ 蛇を追加」から登録してください。</div>';
+ $('list').innerHTML=arr.length?arr.map(s=>`<article class="card">${s.photo?`<img src="${s.photo}" alt="">`:'<div class="noimg">🐍</div>'}<div class="body"><h2>${esc(s.name)}</h2><div class="meta">種類：${esc(s.species||'未記録')}<br>理想温度：${esc(s.temp||'未記録')}<br>餌：${esc(s.food||'未記録')}<br>前回のエサ日：${days(s.feedDate)}<br>前回の脱皮日：${days(s.shedDate)}<br>前回のうんこ：${days(s.poopDate)}<br>前回のおしっこ：${days(s.peeDate)}</div><div class="actions"><button class="small" data-act="feed" data-id="${s.id}">今日あげた</button><button class="small" data-act="shed" data-id="${s.id}">今日脱皮した</button><button class="small" data-act="poop" data-id="${s.id}">今日うんこした</button><button class="small" data-act="pee" data-id="${s.id}">今日おしっこした</button><button class="small secondary" data-act="edit" data-id="${s.id}">編集</button><button class="small danger" data-act="del" data-id="${s.id}">削除</button></div><details style="margin-top:12px"><summary style="font-weight:700;cursor:pointer">履歴を見る（エサ${s.feedHistory.length}件・うんこ${s.poopHistory.length}件・おしっこ${s.peeHistory.length}件）</summary>${hist(s,'feedHistory','エサ')}${hist(s,'poopHistory','うんこ')}${hist(s,'peeHistory','おしっこ')}</details></div></article>`).join(''):'<div class="empty">まだ登録されていません。<br>「＋ 蛇を追加」から登録してください。</div>';
 }
 function openForm(s){
  $('form').reset();$('id').value=s?.id||'';$('formTitle').textContent=s?'蛇を編集':'蛇を追加';
- if(s){$('name').value=s.name;$('species').value=s.species||'';$('temp').value=s.temp||'';$('food').value=s.food||'';$('feedDate').value=s.feedDate||'';$('shedDate').value=s.shedDate||''}
+ if(s){$('name').value=s.name;$('species').value=s.species||'';$('temp').value=s.temp||'';$('food').value=s.food||'';$('feedDate').value=s.feedDate||'';$('shedDate').value=s.shedDate||'';$('poopDate').value=s.poopDate||'';$('peeDate').value=s.peeDate||''}
  $('dlg').showModal();
 }
 async function photoData(file,old){
@@ -92,12 +97,16 @@ $('cancel').onclick=()=>$('dlg').close();
 $('sort').onchange=render;
 $('form').onsubmit=async e=>{
  e.preventDefault();const id=$('id').value||crypto.randomUUID();const old=snakes.find(s=>s.id===id);
- const rec={id,name:$('name').value.trim(),species:$('species').value.trim(),temp:$('temp').value.trim(),food:$('food').value.trim(),feedDate:$('feedDate').value,shedDate:$('shedDate').value,photo:await photoData($('photo').files[0],old?.photo)};
- snakes=old?snakes.map(s=>s.id===id?rec:s):[...snakes,rec];$('dlg').close();save();
+ const rec={id,name:$('name').value.trim(),species:$('species').value.trim(),temp:$('temp').value.trim(),food:$('food').value.trim(),feedDate:$('feedDate').value,shedDate:$('shedDate').value,poopDate:$('poopDate').value,peeDate:$('peeDate').value,feedHistory:old?.feedHistory||[],poopHistory:old?.poopHistory||[],peeHistory:old?.peeHistory||[],photo:await photoData($('photo').files[0],old?.photo)};
+ const addH=(arr,d)=>{if(d&&!arr.includes(d))arr=[d,...arr].sort().reverse();return arr};rec.feedHistory=addH(rec.feedHistory,rec.feedDate);rec.poopHistory=addH(rec.poopHistory,rec.poopDate);rec.peeHistory=addH(rec.peeHistory,rec.peeDate);rec.poopDate=rec.poopHistory[0]||'';rec.peeDate=rec.peeHistory[0]||'';snakes=old?snakes.map(s=>s.id===id?rec:s):[...snakes,rec];$('dlg').close();save();
 };
 $('list').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;const s=snakes.find(x=>x.id===b.dataset.id);if(!s)return;
- if(b.dataset.act==='feed'){s.feedDate=today();save()}
+ if(b.dataset.act==='feed'){s.feedDate=today();s.feedHistory=[today(),...s.feedHistory.filter(d=>d!==today())];save()}
+ if(b.dataset.act==='poop'){s.poopDate=today();s.poopHistory=[today(),...s.poopHistory.filter(d=>d!==today())];save()}
+ if(b.dataset.act==='pee'){s.peeDate=today();s.peeHistory=[today(),...s.peeHistory.filter(d=>d!==today())];save()}
+ if(b.dataset.act==='histadd'){const inp=b.closest('div').parentElement.querySelector('input[type=date]');const d=inp&&inp.value;if(!d){alert('日付を選んでください')}else{const k=b.dataset.kind;s[k]=[d,...s[k].filter(x=>x!==d)].sort().reverse();if(k==='feedHistory')s.feedDate=s[k][0]||'';if(k==='poopHistory')s.poopDate=s[k][0]||'';if(k==='peeHistory')s.peeDate=s[k][0]||'';save()}}
+ if(b.dataset.act==='histdel'){const k=b.dataset.kind;s[k]=s[k].filter(x=>x!==b.dataset.date);if(k==='feedHistory')s.feedDate=s[k][0]||'';if(k==='poopHistory')s.poopDate=s[k][0]||'';if(k==='peeHistory')s.peeDate=s[k][0]||'';save()}
  if(b.dataset.act==='shed'){s.shedDate=today();save()}
  if(b.dataset.act==='edit')openForm(s);
  if(b.dataset.act==='del'&&confirm(s.name+'を削除しますか？')){snakes=snakes.filter(x=>x.id!==s.id);save()}

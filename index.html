@@ -30,7 +30,7 @@ footer{text-align:center;padding:24px 14px calc(30px + env(safe-area-inset-botto
 </style>
 </head>
 <body>
-<header><h1>ルカの蛇管理アプリ</h1><p>餌・脱皮・排泄の記録を、この端末に保存します。（v5）</p></header>
+<header><h1>ルカの蛇管理アプリ</h1><p>餌・脱皮・排泄の記録を、この端末に保存します。（v6）</p></header>
 <main>
 <div class="guide"><strong>iPhoneでアプリ化：</strong>Safariの共有ボタンから「ホーム画面に追加」を選んでください。追加したアイコンから開けば、タスクキル後も記録が残ります。</div>
 <div class="bar">
@@ -65,7 +65,8 @@ footer{text-align:center;padding:24px 14px calc(30px + env(safe-area-inset-botto
 </form></dialog>
 <div id="toast">保存しました</div>
 <script>
-const KEY='ruka-snake-app-v1';
+const APPVER='v6';const KEY='ruka-snake-app-v1';
+fetch('index.html?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APPVER='(v\d+)'/);if(m&&m[1]!==APPVER)location.reload()}).catch(()=>{});
 let snakes=[];
 try{snakes=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){snakes=[]}
 const $=id=>document.getElementById(id);

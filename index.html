@@ -19,7 +19,7 @@ button,.btn{border:0;border-radius:12px;padding:12px 16px;background:#2e6b3e;col
 button.secondary,.btn.secondary{background:#fff;color:#24452c;border:1px solid #b9c9b4}button.danger{background:#9b3434}button.small{padding:8px 11px;font-size:14px}
 select,input,textarea{width:100%;padding:12px;border:1px solid #b9c9b4;border-radius:10px;font-size:16px;background:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}.card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 3px 14px #0002}
-.card img{width:100%;height:190px;object-fit:cover;background:#dce8d8;display:block}.noimg{height:190px;display:grid;place-items:center;background:#dce8d8;font-size:64px}
+.card img{width:150px;height:150px;object-fit:cover;background:#dce8d8;display:block;border-radius:50%;margin:14px auto 0;border:3px solid #bcd2b6}.noimg{width:150px;height:150px;display:grid;place-items:center;background:#dce8d8;font-size:64px;border-radius:50%;margin:14px auto 0}
 .body{padding:14px}.body h2{margin:0 0 6px}.meta{line-height:1.65;color:#405244}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .empty{background:#fff;border-radius:18px;padding:34px 18px;text-align:center;color:#526557}
 dialog{border:0;border-radius:18px;padding:0;width:min(94vw,560px);max-height:92vh}dialog::backdrop{background:#0008}
@@ -30,7 +30,7 @@ footer{text-align:center;padding:24px 14px calc(30px + env(safe-area-inset-botto
 </style>
 </head>
 <body>
-<header><h1>ルカの蛇管理アプリ</h1><p>餌・脱皮・排泄の記録を、この端末に保存します。（v8）</p></header>
+<header><h1>ルカの蛇管理アプリ</h1><p>餌・脱皮・排泄の記録を、この端末に保存します。（v9）</p></header>
 <main>
 <div class="guide"><strong>iPhoneでアプリ化：</strong>Safariの共有ボタンから「ホーム画面に追加」を選んでください。追加したアイコンから開けば、タスクキル後も記録が残ります。</div>
 <div class="bar">
@@ -64,8 +64,21 @@ footer{text-align:center;padding:24px 14px calc(30px + env(safe-area-inset-botto
 <div class="row"><button type="button" class="secondary" id="cancel">キャンセル</button><button type="submit">保存</button></div>
 </form></dialog>
 <div id="toast">保存しました</div>
+<dialog id="cropDlg" style="border:none;border-radius:18px;padding:16px;max-width:92vw;width:340px">
+<p style="font-weight:700;margin:0 0 6px">写真を丸く切り取る</p>
+<p style="margin:0 0 10px;font-size:13px;color:#456">ドラッグで位置を、スライダーで大きさを調整してください</p>
+<div id="cropStage" style="position:relative;width:280px;height:280px;margin:0 auto;overflow:hidden;background:#222;border-radius:12px;touch-action:none">
+<img id="cropImg" alt="" style="position:absolute;left:0;top:0;max-width:none;user-select:none;-webkit-user-drag:none">
+<div style="position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.45);border:2px solid #fff;pointer-events:none"></div>
+</div>
+<input id="cropZoom" type="range" min="1" max="300" value="100" style="width:100%;margin:12px 0">
+<div style="display:flex;gap:8px;justify-content:flex-end">
+<button type="button" id="cropCancel" style="padding:10px 14px;border-radius:10px;border:1px solid #9db89d;background:#fff">やめる</button>
+<button type="button" id="cropOk" style="padding:10px 14px;border-radius:10px;border:none;background:#2e5d33;color:#fff;font-weight:700">この範囲で決定</button>
+</div>
+</dialog>
 <script>
-const APPVER='v8';const KEY='ruka-snake-app-v1';
+const APPVER='v9';const KEY='ruka-snake-app-v1';
 fetch('index.html?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APPVER='(v\d+)'/);if(m&&m[1]!==APPVER)location.reload()}).catch(()=>{});
 let snakes=[];
 try{snakes=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){snakes=[]}
@@ -84,15 +97,44 @@ function render(){
  $('list').innerHTML=arr.length?arr.map(s=>`<article class="card">${s.photo?`<img src="${s.photo}" alt="">`:'<div class="noimg">🐍</div>'}<div class="body"><h2>${esc(s.name)}</h2><div class="meta">種類：${esc(s.species||'未記録')}<br>理想温度：${esc(s.temp||'未記録')}<br>餌：${esc(s.food||'未記録')}<br>前回のエサ日：${days(s.feedDate)}<br>前回の脱皮日：${days(s.shedDate)}<br>前回のうんこ：${days(s.poopDate)}<br>前回のおしっこ：${days(s.peeDate)}</div><div class="actions"><button class="small" data-act="feed" data-id="${s.id}">今日あげた</button><button class="small" data-act="shed" data-id="${s.id}">今日脱皮した</button><button class="small" data-act="poop" data-id="${s.id}">今日うんこした</button><button class="small" data-act="pee" data-id="${s.id}">今日おしっこした</button><button class="small secondary" data-act="edit" data-id="${s.id}">編集</button><button class="small danger" data-act="del" data-id="${s.id}">削除</button></div><details style="margin-top:12px"><summary style="font-weight:700;cursor:pointer">履歴を見る（エサ${s.feedHistory.length}件・脱皮${s.shedHistory.length}件・うんこ${s.poopHistory.length}件・おしっこ${s.peeHistory.length}件）</summary>${hist(s,'feedHistory','エサ')}${hist(s,'shedHistory','脱皮')}${hist(s,'poopHistory','うんこ')}${hist(s,'peeHistory','おしっこ')}</details></div></article>`).join(''):'<div class="empty">まだ登録されていません。<br>「＋ 蛇を追加」から登録してください。</div>';
 }
 function openForm(s){
- $('form').reset();$('id').value=s?.id||'';$('formTitle').textContent=s?'蛇を編集':'蛇を追加';
+ $('form').reset();pendingPhoto=null;$('id').value=s?.id||'';$('formTitle').textContent=s?'蛇を編集':'蛇を追加';
  if(s){$('name').value=s.name;$('species').value=s.species||'';$('temp').value=s.temp||'';$('food').value=s.food||'';$('feedDate').value=s.feedDate||'';$('shedDate').value=s.shedDate||'';$('poopDate').value=s.poopDate||'';$('peeDate').value=s.peeDate||''}
  $('dlg').showModal();
 }
+let pendingPhoto=null,cropState=null;
+function openCrop(file){
+ const url=URL.createObjectURL(file);const img=$('cropImg');img.src=url;
+ img.onload=()=>{const stage=280;const base=Math.max(stage/img.naturalWidth,stage/img.naturalHeight);
+  cropState={base,zoom:1,x:(stage-img.naturalWidth*base)/2,y:(stage-img.naturalHeight*base)/2};
+  $('cropZoom').value=100;applyCrop();$('cropDlg').showModal();};
+}
+function applyCrop(){if(!cropState)return;const img=$('cropImg');const sc=cropState.base*cropState.zoom;
+ img.style.width=img.naturalWidth*sc+'px';img.style.height=img.naturalHeight*sc+'px';
+ img.style.transform=`translate(${cropState.x}px,${cropState.y}px)`;}
+(function(){const st=$('cropStage');let drag=null;
+ const pos=e=>e.touches?{x:e.touches[0].clientX,y:e.touches[0].clientY}:{x:e.clientX,y:e.clientY};
+ st.addEventListener('pointerdown',e=>{drag={...pos(e),sx:cropState.x,sy:cropState.y};st.setPointerCapture(e.pointerId)});
+ st.addEventListener('pointermove',e=>{if(!drag||!cropState)return;const q=pos(e);const sc=cropState.base*cropState.zoom;const img=$('cropImg');
+  cropState.x=Math.min(0,Math.max(280-img.naturalWidth*sc,drag.sx+q.x-drag.x));
+  cropState.y=Math.min(0,Math.max(280-img.naturalHeight*sc,drag.sy+q.y-drag.y));applyCrop();});
+ st.addEventListener('pointerup',()=>drag=null);st.addEventListener('pointercancel',()=>drag=null);
+ $('cropZoom').oninput=e=>{if(!cropState)return;cropState.zoom=e.target.value/100;
+  const sc=cropState.base*cropState.zoom;const img=$('cropImg');
+  cropState.x=Math.min(0,Math.max(280-img.naturalWidth*sc,cropState.x));
+  cropState.y=Math.min(0,Math.max(280-img.naturalHeight*sc,cropState.y));applyCrop();};
+ $('cropCancel').onclick=()=>{$('cropDlg').close();$('photo').value='';};
+ $('cropOk').onclick=()=>{const img=$('cropImg');const sc=cropState.base*cropState.zoom;
+  const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
+  x.beginPath();x.arc(256,256,256,0,7);x.clip();
+  // stage 280px -> canvas 512px
+  x.clearRect(0,0,512,512);x.beginPath();x.arc(256,256,256,0,7);x.clip();
+  const k=512/280;x.drawImage(img,cropState.x*k,cropState.y*k,img.naturalWidth*sc*k,img.naturalHeight*sc*k);
+  pendingPhoto=c.toDataURL('image/jpeg',.85);$('cropDlg').close();};
+})();
+$('photo').addEventListener('change',e=>{if(e.target.files[0])openCrop(e.target.files[0])});
 async function photoData(file,old){
- if(!file)return old||'';
- const bmp=await createImageBitmap(file);const scale=Math.min(1,900/Math.max(bmp.width,bmp.height));
- const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);
- c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.78);
+ if(pendingPhoto!==null){const v=pendingPhoto;pendingPhoto=null;return v}
+ return old||'';
 }
 $('add').onclick=()=>openForm();
 $('cancel').onclick=()=>$('dlg').close();

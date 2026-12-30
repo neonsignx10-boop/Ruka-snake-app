@@ -30,7 +30,7 @@ footer{text-align:center;padding:24px 14px calc(30px + env(safe-area-inset-botto
 </style>
 </head>
 <body>
-<header><h1>ルカの蛇管理アプリ</h1><p>餌・脱皮・排泄の記録を、この端末に保存します。（v3）</p></header>
+<header><h1>ルカの蛇管理アプリ</h1><p>餌・脱皮・排泄の記録を、この端末に保存します。（v4）</p></header>
 <main>
 <div class="guide"><strong>iPhoneでアプリ化：</strong>Safariの共有ボタンから「ホーム画面に追加」を選んでください。追加したアイコンから開けば、タスクキル後も記録が残ります。</div>
 <div class="bar">
@@ -51,8 +51,9 @@ footer{text-align:center;padding:24px 14px calc(30px + env(safe-area-inset-botto
 <dialog id="dlg"><form id="form" method="dialog">
 <h2 id="formTitle" style="margin:0">蛇を追加</h2>
 <input type="hidden" id="id">
+<img src="sample-snake.jpg" alt="かわいい蛇の写真" style="width:100%;height:180px;object-fit:cover;border-radius:14px">
 <label>写真<input id="photo" type="file" accept="image/*"></label>
-<label>名前<input id="name" required></label>
+<label>名前<input id="name" required placeholder="例：ツクヨミ"></label>
 <label>種類<input id="species"></label>
 <label>理想温度<input id="temp" placeholder="例：28〜30℃"></label>
 <label>与える餌の種類<input id="food"></label>

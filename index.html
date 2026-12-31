@@ -27,12 +27,12 @@ form{padding:18px;display:grid;gap:12px}label{font-weight:700;display:grid;gap:6
 footer{text-align:center;padding:24px 14px calc(30px + env(safe-area-inset-bottom));line-height:2}footer a{color:#245c33;font-weight:700}
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#17351f;color:#fff;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:9}
 #toast.show{opacity:1;transform:translateX(-50%)}.guide{background:#fff;border-radius:16px;padding:14px;margin-bottom:14px;line-height:1.7}
+.meru{display:flex;gap:12px;align-items:flex-start;margin:18px 0 4px}.meru img{width:92px;height:92px;object-fit:cover;border-radius:50%;flex:none}.bubble{position:relative;background:#fff;border:2px solid #2e7d32;border-radius:14px;padding:10px 12px;flex:1}.bubble:before{content:"";position:absolute;left:-12px;top:34px;border:6px solid transparent;border-right-color:#2e7d32}.bubble strong{display:block;font-size:13px;color:#2e7d32;margin-bottom:2px}.bubble span{font-size:15px;line-height:1.5}
 </style>
 </head>
 <body>
-<header><h1>ルカの蛇管理アプリ</h1><p>餌・脱皮・排泄の記録を、この端末に保存します。（v9）</p></header>
+<header><h1>ルカの蛇管理アプリ</h1><p>餌・脱皮・排泄の記録を、この端末に保存します。（v10）</p></header>
 <main>
-<div class="guide"><strong>iPhoneでアプリ化：</strong>Safariの共有ボタンから「ホーム画面に追加」を選んでください。追加したアイコンから開けば、タスクキル後も記録が残ります。</div>
 <div class="bar">
 <button id="add">＋ 蛇を追加</button>
 <select id="sort" aria-label="並び替え" style="width:auto;flex:1;min-width:190px">
@@ -42,7 +42,9 @@ footer{text-align:center;padding:24px 14px calc(30px + env(safe-area-inset-botto
 <label class="btn secondary" style="margin:0">バックアップ読み込み<input id="import" type="file" accept="application/json" hidden></label>
 </div>
 <div id="list" class="grid"></div>
+<div class="meru"><img src="meru.jpg" alt="グリーンパイソンのメル"><div class="bubble"><strong>メルの一言</strong><span id="meruWord"></span></div></div>
 </main>
+<div class="guide"><strong>iPhoneでアプリ化：</strong>Safariの共有ボタンから「ホーム画面に追加」を選んでください。追加したアイコンから開けば、タスクキル後も記録が残ります。</div>
 <footer>
 <div>製作者 黒井ルカ　<a href="https://twitter.com/unkounkounkobu" target="_blank" rel="noopener">@unkounkounkobu</a></div>
 <a class="btn" href="https://ofuse.me/5bf418d8" target="_blank" rel="noopener">ツクヨミに餌をあげる（作者への任意の支援）</a>
@@ -78,7 +80,7 @@ footer{text-align:center;padding:24px 14px calc(30px + env(safe-area-inset-botto
 </div>
 </dialog>
 <script>
-const APPVER='v9';const KEY='ruka-snake-app-v1';
+const APPVER='v10';const KEY='ruka-snake-app-v1';
 fetch('index.html?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APPVER='(v\d+)'/);if(m&&m[1]!==APPVER)location.reload()}).catch(()=>{});
 let snakes=[];
 try{snakes=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){snakes=[]}
@@ -163,6 +165,11 @@ $('import').onchange=async e=>{
 };
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+const MERU_SPECIAL={'01-01':'あけましておめでとうへび！　今年も蛇たちをよろしくへび、飼い主様！','02-03':'鬼は外、福は内へび。豆は食べないけど、福はいただくへび','03-03':'ひな祭りへび。あかりをつけましょ、ぼんぼりにへび','04-01':'今日は脱皮しちゃったへび！　……うそへび','05-05':'こどもの日へび。ぼくはもう大人だけど、かしわ餅は気になるへび','07-07':'七夕へび。短冊に「毎日ごはん」って書いておいてへび、飼い主様','10-31':'ハロウィンへび！　お菓子をくれないと、フシューするへび','12-24':'メリークリスマスへび。サンタさんは煙突から入るらしいけど、ケージは開けないでへび','12-25':'メリークリスマスへび！　プレゼントは大きめのごはんでお願いへび','12-31':'大晦日へびー、飼い主様、今年はありがとうへび、来年もよろしくへび！'};
+const MERU_SEASON={spring:['春へび。ぽかぽかして、とぐろ日和へび','桜の季節へび。ぼくは花よりごはんへび'],rainy:['雨ばっかりへび。湿度が高いのは、悪くないへび','じめじめへび。脱皮にはちょうどいい季節へび'],summer:['暑いへび。ケージの温度、暑すぎないか見てへび、飼い主様','夏へび。クーラーの効いた部屋は快適へび'],autumn:['秋へび。食欲の秋、ぼくはいつも食欲あるけどへび','涼しくなってきたへび。保温の準備はいいへび？'],winter:['寒いへび。ヒーターの調子、確認してへび、飼い主様','冬へび。暖かい場所で丸まってるのが一番へび']};
+const MERU_NORMAL=['おはようへび、飼い主様。今日も蛇たちの様子を見てへび','ごはんの記録、つけ忘れてないへび？','脱皮の記録も大事へび。きれいに脱げたら褒めてへび','ぼくは木の上で待ってるへび。たまには覗いてへび','水は新鮮なのがいいへび。水入れ、見てへび','今日も一日、のんびりへび〜'];
+(function(){const el=document.getElementById('meruWord');if(!el)return;const now=new Date();const mm=String(now.getMonth()+1).padStart(2,'0'),dd=String(now.getDate()).padStart(2,'0');const key=mm+'-'+dd;const dayNum=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);const anchor=Math.floor(Date.UTC(2000,0,1)/86400000);const cyc=((54+(dayNum-anchor))%60+60)%60;let word=MERU_SPECIAL[key];if(!word&&cyc===5)word='今日は大巳の日へび！　金運が上がる日らしいへび、飼い主様！';if(!word&&cyc%12===5)word='今日は巳の日へび。蛇の日へび、なんだか縁起がいいへび';if(!word){const m=now.getMonth()+1;const pool=(m===6)?MERU_SEASON.rainy:(m>=3&&m<=5)?MERU_SEASON.spring:(m>=6&&m<=8)?MERU_SEASON.summer:(m>=9&&m<=11)?MERU_SEASON.autumn:MERU_SEASON.winter;const all=pool.concat(MERU_NORMAL);word=all[dayNum%all.length];}el.textContent=word;})();
 </script>
 </body>
 </html>
